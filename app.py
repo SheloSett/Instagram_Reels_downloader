@@ -7,6 +7,17 @@ import glob
 
 app = Flask(__name__)
 
+# Cookies de sesión de Instagram (formato Netscape cookies.txt), cargadas
+# desde una variable de entorno para evitar que Instagram bloquee las
+# descargas anónimas con "empty media response".
+_COOKIES_FILE = None
+_cookies_contenido = os.environ.get('INSTAGRAM_COOKIES')
+if _cookies_contenido:
+    _cookies_tmp = tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False)
+    _cookies_tmp.write(_cookies_contenido)
+    _cookies_tmp.close()
+    _COOKIES_FILE = _cookies_tmp.name
+
 def descargar_publicacion(url, carpeta_destino):
     """
     Descarga un reel o publicación de Instagram usando yt-dlp
@@ -20,6 +31,8 @@ def descargar_publicacion(url, carpeta_destino):
             'no_warnings': True,
             'extract_flat': False,
         }
+        if _COOKIES_FILE:
+            ydl_opts['cookiefile'] = _COOKIES_FILE
 
         # Descargar usando yt-dlp
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
